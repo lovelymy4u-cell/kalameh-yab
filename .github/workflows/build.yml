@@ -15,10 +15,17 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: flutter create --platforms=android --org ir.kalameh --project-name kalameh_yab .
+      - name: Download Vazirmatn font
+        run: |
+          mkdir -p assets/fonts
+          curl -fL -o assets/fonts/Vazirmatn-Regular.ttf https://github.com/rastikerdar/vazirmatn/raw/master/fonts/ttf/Vazirmatn-Regular.ttf
+          curl -fL -o assets/fonts/Vazirmatn-Bold.ttf https://github.com/rastikerdar/vazirmatn/raw/master/fonts/ttf/Vazirmatn-Bold.ttf
+      - run: flutter create --platforms=android --org ir.hezarvazhe --project-name hezarvazhe .
+      - name: Set app label
+        run: sed -i 's/android:label="[^"]*"/android:label="هزارواژه"/' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
-          name: kalameh-apk
+          name: hezarvazhe-apk
           path: build/app/outputs/flutter-apk/app-release.apk
