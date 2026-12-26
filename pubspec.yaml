@@ -1,7 +1,7 @@
-name: kalameh_yab
-description: Persian daily word game
+name: hezarvazhe
+description: Persian daily word game with a hidden story
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -10,6 +10,13 @@ dependencies:
   flutter:
     sdk: flutter
   shared_preferences: ^2.2.3
+  share_plus: ^10.1.4
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Vazirmatn
+      fonts:
+        - asset: assets/fonts/Vazirmatn-Regular.ttf
+        - asset: assets/fonts/Vazirmatn-Bold.ttf
+          weight: 700
