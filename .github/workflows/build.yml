@@ -3,11 +3,16 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Apply app.zip (all app files in one upload)
+        run: |
+          if [ -f app.zip ]; then unzip -o app.zip; else echo 'app.zip not found, using repo files'; fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -25,7 +30,8 @@ jobs:
         run: sed -i 's/android:label="[^"]*"/android:label="هزارواژه"/' android/app/src/main/AndroidManifest.xml
       - name: Install app icon
         run: |
-          unzip -o icons.zip -d icons
+          if [ -f icons.zip ] && [ ! -f icons/icon_foreground.png ]; then unzip -o icons.zip -d icons; fi
+          if [ ! -f icons/icon_foreground.png ]; then echo 'icon files not found, keeping default icon'; exit 0; fi
           RES=android/app/src/main/res
           mkdir -p $RES/drawable-nodpi $RES/mipmap-anydpi-v26
           cp icons/icon_foreground.png $RES/drawable-nodpi/ic_launcher_foreground.png
@@ -43,9 +49,31 @@ jobs:
             <monochrome android:drawable="@drawable/ic_launcher_monochrome"/>
           </adaptive-icon>
           XML
+      - name: Install mascot images
+        run: |
+          mkdir -p assets/mascot
+          if [ -f mascot.zip ]; then unzip -o mascot.zip -d assets/mascot; fi
+      - name: Use the permanent signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p ~/.android
+            echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+            echo 'using the permanent signing key'
+          else
+            echo 'KEYSTORE_B64 secret is missing: this build uses a temporary key'
+          fi
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
           name: hezarvazhe-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+      - name: Publish the APK as a downloadable release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: هزارواژه، آخرین نسخه
+          body: آخرین فایل نصب برنامه (app-release.apk).
+          files: build/app/outputs/flutter-apk/app-release.apk
